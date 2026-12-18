@@ -34,7 +34,7 @@ jobs:
         run: |
           name=ps4-unpkg-${GITHUB_REF_NAME}-${{ matrix.target }}
           mkdir "$name"
-          cp target/${{ matrix.target }}/release/ps4-unpkg README.md LICENSE "$name/"
+          cp target/${{ matrix.target }}/release/ps4-unpkg README.md CHANGELOG.md LICENSE "$name/"
           tar czf "$name.tar.gz" "$name"
           sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
       - uses: actions/upload-artifact@v4

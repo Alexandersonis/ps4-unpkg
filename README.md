@@ -1,5 +1,9 @@
 # ps4-unpkg
 
+[![CI](https://github.com/Alexandersonis/ps4-unpkg/actions/workflows/ci.yml/badge.svg)](https://github.com/Alexandersonis/ps4-unpkg/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Alexandersonis/ps4-unpkg)](https://github.com/Alexandersonis/ps4-unpkg/releases/latest)
+[![License](https://img.shields.io/github/license/Alexandersonis/ps4-unpkg)](LICENSE)
+
 A small command line tool for Linux with one job: extracting PS4 `.pkg` files (games, patches
 and DLC) into the directory layout the [shadPS4](https://github.com/shadps4-emu/shadPS4)
 emulator expects.
@@ -27,7 +31,8 @@ handles fake-signed (fPKG) packages.
 
 Static binaries for x86_64 and aarch64 Linux are attached to each
 [release](https://github.com/Alexandersonis/ps4-unpkg/releases/latest). They run on any
-distribution. To download, check and install one (set `version` to the latest release):
+distribution. What changed in each version is listed in [CHANGELOG.md](CHANGELOG.md).
+To download, check and install one (set `version` to the latest release):
 
 ```sh
 version=v0.1.0 arch=x86_64          # or arch=aarch64
