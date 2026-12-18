@@ -23,6 +23,22 @@ handles fake-signed (fPKG) packages.
 - Proper error messages and exit codes. File names from the PKG are checked, so a damaged or
   malicious PKG cannot write outside the output directory.
 
+## Download
+
+Static binaries for x86_64 and aarch64 Linux are attached to each
+[release](https://github.com/Alexandersonis/ps4-unpkg/releases/latest). They run on any
+distribution. To download, check and install one (set `version` to the latest release):
+
+```sh
+version=v0.1.0 arch=x86_64          # or arch=aarch64
+name=ps4-unpkg-$version-$arch-unknown-linux-musl
+url=https://github.com/Alexandersonis/ps4-unpkg/releases/download/$version/$name.tar.gz
+curl -LO "$url" -LO "$url.sha256"
+sha256sum -c "$name.tar.gz.sha256"
+tar xzf "$name.tar.gz"
+install -Dm755 "$name/ps4-unpkg" ~/.local/bin/ps4-unpkg
+```
+
 ## Building
 
 Requires Rust 1.88 or newer.
@@ -182,9 +198,21 @@ Tested with real PKGs:
 | PKG | Size | Result |
 |---|---|---|
 | CUSA01127 (game) | 1.25 GiB | identical to ShadPs4Plus (27 files) |
-| CUSA00004 (game) | 22.2 GiB | identical except `sce_sys/npbind.dat` (1795 + 18 files) |
-| CUSA00004 v1.07 (patch) | 3.7 GiB | identical except `sce_sys/npbind.dat` |
+| CUSA00004 v1.00 (game) | 22.2 GiB | identical to ShadPs4Plus except `sce_sys/npbind.dat` (1795 + 18 files) |
+| CUSA00004 v1.07 (patch) | 3.7 GiB | identical to ShadPs4Plus except `sce_sys/npbind.dat` |
+| CUSA00004 1.07, game and patch merged into one fPKG | 22.4 GiB | the same 1898 game files as v1.00 + patch, byte for byte; only package metadata differs |
 | 16 DLC PKGs (CUSA00004, CUSA00223, CUSA00575, CUSA00897) | ~1 MiB each | open, plan and install correctly |
+
+The extracted CUSA00004 1.07 files also match independent checksums: all 1860 files under
+`art/` match the list in [iss_pc](https://github.com/HayatoG/iss_pc)
+(`port/tools/verify/CUSA00004-107-art.json`), and the ELF inside `eboot.bin` matches the
+SHA-256 of the 1.07 executable used there.
+
+`verify` accepts all of these PKGs: every digest they store matches (the DLC PKGs store no
+PFS image digest). Damaged copies are refused: truncated files, broken headers, keys and
+`param.sfo` fail with an error. Of 16 single bit flips in the PFS image of the patch, 15
+change a file: extraction alone catches 14 of them through the zlib checksums, and `verify`
+catches all 16. `-j 1` extracts the same bytes as a parallel run.
 
 `npbind.dat` is 532 bytes, not a multiple of 16. Its last 20 bytes are a SHA-1 of the rest of
 the file. That checksum matches the output of this tool, while ShadPs4Plus gets the last

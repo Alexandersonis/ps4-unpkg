@@ -884,6 +884,41 @@ mod tests {
     }
 
     #[test]
+    fn install_names_the_pkg_that_is_used_for_duplicates() {
+        // Two PKGs of the same game, patch or DLC print the same description, so the reason
+        // for skipping must say which file is skipped and which one is used.
+        let tmp = TempDir::new("duplicates");
+        let input = tmp.0.join("input");
+        let dlc_spec = || dlc("EP0001-CUSA12345_00-DLCLABEL00000001");
+        for (name, spec) in [
+            ("game-a.pkg", game()),
+            ("game-b.pkg", game()),
+            ("patch-a.pkg", patch("01.01")),
+            ("patch-b.pkg", patch("01.01")),
+            ("dlc-a.pkg", dlc_spec()),
+            ("dlc-b.pkg", dlc_spec()),
+        ] {
+            write_pkg(&input, name, &build(&spec));
+        }
+        let plan = plan_all(&[&input], install_options(&tmp));
+        let reasons: Vec<_> = plan
+            .iter()
+            .filter_map(|(_, action)| match action {
+                Action::Skip(reason) => Some(reason.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            reasons,
+            [
+                "game-b.pkg is not used, game-a.pkg comes first for this game",
+                "patch-b.pkg is not used, patch-a.pkg is the newest patch for this game",
+                "dlc-b.pkg is not used, dlc-a.pkg contains the same DLC",
+            ]
+        );
+    }
+
+    #[test]
     fn install_patch_rules() {
         let tmp = TempDir::new("patches");
         let input = tmp.0.join("input");
@@ -916,7 +951,8 @@ mod tests {
             &plan[0].1,
             &nested.with_file_name("CUSA12345-patch")
         ));
-        assert!(matches!(&plan[1].1, Action::Skip(reason) if reason.contains("newer patch")));
+        assert!(matches!(&plan[1].1, Action::Skip(reason)
+            if reason.ends_with("is the newest patch for this game")));
 
         // Once 01.07 is installed, 01.02 and 01.07 are not newer.
         unpack(&Pkg::open(&new).unwrap(), &tmp.0.join("games/ps4")).unwrap();

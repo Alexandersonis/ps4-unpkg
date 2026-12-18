@@ -3,7 +3,8 @@
 //! Decides where each PKG goes and whether it should be installed at all.
 
 use std::cmp::Ordering;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -149,8 +150,8 @@ pub struct Planner {
     options: Options,
     /// Games installed during this run: title ID to folder and version.
     planned_games: HashMap<String, (PathBuf, Option<Version>)>,
-    /// Patch titles and DLC content IDs already handled during this run.
-    seen: HashSet<String>,
+    /// Games, patches and DLC already handled during this run, with the PKG used for them.
+    seen: HashMap<String, PathBuf>,
 }
 
 impl Planner {
@@ -158,7 +159,7 @@ impl Planner {
         Self {
             options,
             planned_games: HashMap::new(),
-            seen: HashSet::new(),
+            seen: HashMap::new(),
         }
     }
 
@@ -180,6 +181,22 @@ impl Planner {
         }))
     }
 
+    /// Remembers `pkg` as the one used for `key`. If another PKG came first, returns why
+    /// `pkg` is skipped, naming both files: duplicates otherwise look the same in the output.
+    fn duplicate(&mut self, key: String, pkg: &Pkg, why: &str) -> Option<Action> {
+        match self.seen.entry(key) {
+            Entry::Occupied(first) => Some(Action::Skip(format!(
+                "{} is not used, {} {why}",
+                file_name(&pkg.path),
+                file_name(first.get())
+            ))),
+            Entry::Vacant(slot) => {
+                slot.insert(pkg.path.clone());
+                None
+            }
+        }
+    }
+
     pub fn plan(&mut self, pkg: &Pkg) -> Result<Action> {
         let title_id = pkg.title_id();
         let version = Version::of_pkg(pkg);
@@ -187,10 +204,9 @@ impl Planner {
 
         match pkg.kind() {
             ContentKind::Game => {
-                if !self.seen.insert(format!("game {title_id}")) {
-                    return Ok(Action::Skip(format!(
-                        "another PKG of game {title_id} comes first"
-                    )));
+                let why = "comes first for this game";
+                if let Some(skip) = self.duplicate(format!("game {title_id}"), pkg, why) {
+                    return Ok(skip);
                 }
                 let existing = find_game(self.games_dir()?, &title_id);
                 let dest = existing
@@ -211,10 +227,9 @@ impl Planner {
             }
 
             ContentKind::Patch => {
-                if !self.seen.insert(format!("patch {title_id}")) {
-                    return Ok(Action::Skip(format!(
-                        "a newer patch for {title_id} is installed in this run"
-                    )));
+                let why = "is the newest patch for this game";
+                if let Some(skip) = self.duplicate(format!("patch {title_id}"), pkg, why) {
+                    return Ok(skip);
                 }
                 let (game_dir, game_version) = match self.game_folder(&title_id)? {
                     Some(found) => found,
@@ -249,10 +264,9 @@ impl Planner {
             }
 
             ContentKind::Dlc { label } => {
-                if !self.seen.insert(format!("dlc {}", pkg.content_id())) {
-                    return Ok(Action::Skip(
-                        "another PKG of this DLC comes first".to_owned(),
-                    ));
+                let why = "contains the same DLC";
+                if let Some(skip) = self.duplicate(format!("dlc {}", pkg.content_id()), pkg, why) {
+                    return Ok(skip);
                 }
                 let Some(addons_dir) = &self.options.addons_dir else {
                     bail!("DLC needs --addons-dir or PS4_UNPKG_ADDONS_DIR");
@@ -275,6 +289,13 @@ impl Planner {
             }
         }
     }
+}
+
+fn file_name(path: &Path) -> String {
+    path.file_name().map_or_else(
+        || path.display().to_string(),
+        |name| name.to_string_lossy().into(),
+    )
 }
 
 #[cfg(test)]
