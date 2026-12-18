@@ -49,10 +49,22 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Check out first: checkout cleans the workspace, which would delete the artifacts.
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          # The section of this version, without its heading and surrounding blank lines.
+          awk -v heading="## [$version]" '
+            /^## \[/ { if (found) exit; found = index($0, heading) == 1; next }
+            /^\[[^ ]*\]: / { if (found) exit }
+            found' CHANGELOG.md | sed -e '/./,$!d' | sed -e ':a' -e '/^\n*$/{$d;N;ba' -e '}' > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section for $version" >&2; exit 1; }
+          cat notes.md
       - uses: softprops/action-gh-release@v2
         with:
           files: ps4-unpkg-*.tar.gz*
-          generate_release_notes: true
+          body_path: notes.md
