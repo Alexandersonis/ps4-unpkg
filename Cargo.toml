@@ -1,0 +1,28 @@
+[package]
+name = "ps4-unpkg"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Extract PS4 PKG files (games, patches and DLC) for shadPS4"
+license = "GPL-2.0-or-later"
+readme = "README.md"
+keywords = ["ps4", "pkg", "extract", "shadps4"]
+categories = ["command-line-utilities"]
+
+[dependencies]
+aes = "0.9.3"
+anyhow = "1.0.104"
+clap = { version = "4.6.7", features = ["derive", "env"] }
+flate2 = "1.1.10"
+hmac = "0.13.0"
+rayon = "1.12.0"
+rsa = "0.9.10"
+sha2 = "0.11.1"
+
+[dev-dependencies]
+rand = "0.8"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
