@@ -6,11 +6,14 @@ All notable changes to ps4-unpkg. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
 ### Added
 
 - `extract` and `install` check the free disk space before writing anything, and fail at once
   with what is needed and what is free. `--no-space-check` turns this off, for filesystems
   that compress.
+- The release archives contain this changelog.
 
 ### Changed
 
@@ -38,5 +41,6 @@ First release.
   PKG without a game, patch or DLC `CATEGORY` is refused instead of being taken for a game.
 - Static Linux binaries for x86_64 and aarch64 with each release.
 
-[Unreleased]: https://github.com/Alexandersonis/ps4-unpkg/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Alexandersonis/ps4-unpkg/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Alexandersonis/ps4-unpkg/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Alexandersonis/ps4-unpkg/releases/tag/v0.1.0

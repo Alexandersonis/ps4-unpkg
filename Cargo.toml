@@ -1,6 +1,6 @@
 [package]
 name = "ps4-unpkg"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.88"
 description = "Extract PS4 PKG files (games, patches and DLC) for shadPS4"

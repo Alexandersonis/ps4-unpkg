@@ -37,7 +37,7 @@ distribution. What changed in each version is listed in [CHANGELOG.md](CHANGELOG
 To download, check and install one (set `version` to the latest release):
 
 ```sh
-version=v0.1.0 arch=x86_64          # or arch=aarch64
+version=v0.2.0 arch=x86_64          # or arch=aarch64
 name=ps4-unpkg-$version-$arch-unknown-linux-musl
 url=https://github.com/Alexandersonis/ps4-unpkg/releases/download/$version/$name.tar.gz
 curl -LO "$url" -LO "$url.sha256"
