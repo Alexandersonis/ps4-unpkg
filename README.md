@@ -4,8 +4,9 @@ A small command line tool for Linux with one job: extracting PS4 `.pkg` files (g
 and DLC) into the directory layout the [shadPS4](https://github.com/shadps4-emu/shadPS4)
 emulator expects.
 
-It is a Rust rewrite of the ShadPs4Plus PKG extractor (C++), which was built on PKG code that
-used to be part of shadPS4. Like that code, it handles fake-signed (fPKG) packages.
+It is a Rust rewrite of the [ShadPs4Plus](https://github.com/AzaharPlus/shadPS4Plus) PKG
+extractor (C++), which was built on PKG code that used to be part of shadPS4. Like that code, it
+handles fake-signed (fPKG) packages.
 
 ## Features
 
