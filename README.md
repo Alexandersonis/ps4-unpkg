@@ -22,6 +22,8 @@ handles fake-signed (fPKG) packages.
   scripts.
 - Directories can be passed instead of single files; they are searched recursively for PKGs.
 - `--dry-run` shows what would happen without writing anything.
+- Before extracting, the free disk space is checked, so a full disk is reported at once and
+  not after gigabytes have been written.
 - `verify` and `--verify` check a PKG against the SHA-256 digests it stores, which also finds
   damage that extraction cannot notice.
 - Proper error messages and exit codes. File names from the PKG are checked, so a damaged or
@@ -102,6 +104,7 @@ ps4-unpkg install ~/Downloads
 | `--merge-patch` | install | Write patches into the game folder instead of `<TITLE_ID>-patch`. |
 | `--overwrite` | install | Reinstall content that is already installed, and patches that are not newer. |
 | `--no-base-check` | install | Install patches and DLC even if their game is not installed. |
+| `--no-space-check` | extract, install | Extract even if the filesystem reports too little free space (e.g. on btrfs or ZFS with compression). |
 | `--verify` | extract, install | Check each PKG's digests before extracting it; a damaged PKG is not extracted. Reads the PKG twice. |
 | `-q`, `--quiet` | all | Print errors only. |
 | `-j`, `--jobs N` | all | Limit the number of files extracted in parallel. |

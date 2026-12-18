@@ -6,6 +6,12 @@ All notable changes to ps4-unpkg. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `extract` and `install` check the free disk space before writing anything, and fail at once
+  with what is needed and what is free. `--no-space-check` turns this off, for filesystems
+  that compress.
+
 ### Changed
 
 - `install`: when several PKGs hold the same game, patch or DLC, the reason for skipping one

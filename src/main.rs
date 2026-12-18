@@ -11,6 +11,7 @@ mod keys;
 mod pfs;
 mod pkg;
 mod psf;
+mod space;
 #[cfg(test)]
 mod testgen;
 mod verify;
@@ -65,6 +66,11 @@ struct Inputs {
     /// twice. Not done with --dry-run; the verify command checks PKGs without extracting.
     #[arg(long)]
     verify: bool,
+
+    /// Do not check for enough free disk space before extracting, e.g. on a filesystem that
+    /// compresses (btrfs, ZFS), where more fits than it reports as free.
+    #[arg(long)]
+    no_space_check: bool,
 }
 
 #[derive(Subcommand)]
@@ -301,10 +307,11 @@ fn run(inputs: &Inputs, mode: Mode, quiet: bool) -> bool {
                         }
                     }
                 }
+                let check_space = !inputs.no_space_check;
                 let result = if fresh {
-                    extract::extract_fresh(pkg, &dest, quiet)
+                    extract::extract_fresh(pkg, &dest, quiet, check_space)
                 } else {
-                    extract::extract_into(pkg, &dest, quiet)
+                    extract::extract_into(pkg, &dest, quiet, check_space)
                 };
                 match result {
                     Ok(()) => installed += 1,
@@ -498,7 +505,7 @@ mod tests {
     }
 
     fn unpack(pkg: &Pkg, base: &Path) -> Result<()> {
-        extract::extract_into(pkg, &pkg.destination(base)?, true)
+        extract::extract_into(pkg, &pkg.destination(base)?, true, true)
     }
 
     fn inputs(paths: &[&Path]) -> Inputs {
@@ -507,6 +514,7 @@ mod tests {
             titles: Vec::new(),
             dry_run: false,
             verify: false,
+            no_space_check: false,
         }
     }
 
@@ -607,8 +615,43 @@ mod tests {
         let pkg = Pkg::open(&write_pkg(&tmp.0, "corrupt.pkg", &corrupt)).unwrap();
         assert!(unpack(&pkg, &tmp.0.join("out")).is_err());
         let dest = tmp.0.join("games/CUSA12345");
-        assert!(extract::extract_fresh(&pkg, &dest, true).is_err());
+        assert!(extract::extract_fresh(&pkg, &dest, true, true).is_err());
         assert!(!dest.exists() && !extract::partial_path(&dest).exists());
+    }
+
+    #[test]
+    fn refuses_to_extract_what_does_not_fit() {
+        let tmp = TempDir::new("space");
+        let spec = game();
+        let pkg = Pkg::open(&write_pkg(&tmp.0, "game.pkg", &build(&spec))).unwrap();
+        let dest = tmp.0.join("games/CUSA12345");
+        // The game holds about 400 KB of files; pretend that only 100 KB are free.
+        space::FAKE_AVAILABLE.set(Some(100_000));
+
+        // The message names the nearest existing folder, not the temporary .partial folder.
+        let err = extract::extract_fresh(&pkg, &dest, true, true).unwrap_err();
+        let expected = format!("not enough free space in {}:", tmp.0.display());
+        assert!(format!("{err:#}").contains(&expected), "{err:#}");
+        assert!(!dest.exists() && !extract::partial_path(&dest).exists());
+        let err = extract::extract_into(&pkg, &dest, true, true).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("not enough free space"),
+            "{err:#}"
+        );
+        assert!(!dest.exists(), "nothing may be written");
+
+        // --no-space-check extracts anyway, and with enough space the check passes.
+        extract::extract_fresh(&pkg, &dest, true, false).unwrap();
+        assert_extracted(&spec, &dest);
+        fs::remove_dir_all(&dest).unwrap();
+        space::FAKE_AVAILABLE.set(Some(10_000_000));
+        extract::extract_fresh(&pkg, &dest, true, true).unwrap();
+        assert_extracted(&spec, &dest);
+
+        // Overwriting the same files needs no extra space.
+        space::FAKE_AVAILABLE.set(Some(0));
+        extract::extract_into(&pkg, &dest, true, true).unwrap();
+        space::FAKE_AVAILABLE.set(None);
     }
 
     #[test]

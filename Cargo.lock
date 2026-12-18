@@ -502,6 +502,7 @@ dependencies = [
  "clap",
  "flate2",
  "hmac",
+ "libc",
  "rand",
  "rayon",
  "rsa",

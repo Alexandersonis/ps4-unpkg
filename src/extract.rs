@@ -13,14 +13,34 @@ use rayon::prelude::*;
 
 use crate::pfs::Pfs;
 use crate::pkg::Pkg;
+use crate::space;
 
-/// Extracts `pkg` into `dest`, overwriting files that already exist there.
-pub fn extract_into(pkg: &Pkg, dest: &Path, quiet: bool) -> Result<()> {
-    fs::create_dir_all(dest).with_context(|| format!("cannot create {}", dest.display()))?;
-    pkg.extract_sce_sys(dest)?;
-
+/// Extracts `pkg` into `dest`, overwriting files that already exist there. With
+/// `check_space`, fails before writing anything if the files do not fit on the filesystem.
+pub fn extract_into(pkg: &Pkg, dest: &Path, quiet: bool, check_space: bool) -> Result<()> {
     let pfs = Pfs::open(pkg)?;
     let nodes = pfs.nodes()?;
+    if check_space {
+        let sce_sys = dest.join("sce_sys");
+        let files = nodes
+            .iter()
+            .filter(|node| !node.is_dir)
+            .map(|node| (dest.join(&node.path), node.size))
+            .chain(
+                pkg.entries
+                    .iter()
+                    .map(|entry| (sce_sys.join(entry.file_name()), entry.size as u64)),
+            );
+        let dirs = nodes
+            .iter()
+            .filter(|node| node.is_dir)
+            .map(|node| dest.join(&node.path))
+            .chain([dest.to_owned(), sce_sys.clone()]);
+        space::check(dest, files, dirs)?;
+    }
+
+    fs::create_dir_all(dest).with_context(|| format!("cannot create {}", dest.display()))?;
+    pkg.extract_sce_sys(dest)?;
     for dir in nodes.iter().filter(|node| node.is_dir) {
         let path = dest.join(&dir.path);
         fs::create_dir_all(&path).with_context(|| format!("cannot create {}", path.display()))?;
@@ -91,13 +111,13 @@ pub fn extract_into(pkg: &Pkg, dest: &Path, quiet: bool) -> Result<()> {
 /// Extracts `pkg` into `dest`, which must not exist yet. The files are written to a
 /// `<dest>.partial` directory first and renamed at the end, so an interrupted run never leaves
 /// a half extracted `dest` behind that would later count as installed.
-pub fn extract_fresh(pkg: &Pkg, dest: &Path, quiet: bool) -> Result<()> {
+pub fn extract_fresh(pkg: &Pkg, dest: &Path, quiet: bool, check_space: bool) -> Result<()> {
     let partial = partial_path(dest);
     if partial.exists() {
         fs::remove_dir_all(&partial)
             .with_context(|| format!("cannot remove stale {}", partial.display()))?;
     }
-    if let Err(err) = extract_into(pkg, &partial, quiet) {
+    if let Err(err) = extract_into(pkg, &partial, quiet, check_space) {
         let _ = fs::remove_dir_all(&partial);
         return Err(err);
     }
